@@ -312,9 +312,10 @@ function saveThemeBackgrounds() { DB.set('themeBackgrounds', themeBackgrounds); 
 // gespeichertes Feld, nie aus dem Theme-Namen abgeleitet (siehe
 // getActiveProjectWald() unten). Nur Cozy und Forest besitzen aktuell ein
 // eigenes Grafik-Set (assets/cozy/"cozy prj *", assets/forest/"forest prj
-// *") — die übrigen Themes bekommen bewusst 'cozy' als nachvollziehbare
-// Standardzuordnung (das bereits vorhandene, ursprüngliche Set), bis sie
-// ein eigenes Projektwald-Set erhalten.
+// *", assets/images sci-fi/"sci-fi prj *") — die übrigen Themes bekommen
+// bewusst 'cozy' als nachvollziehbare Standardzuordnung (das bereits
+// vorhandene, ursprüngliche Set), bis sie ein eigenes Projektwald-Set
+// erhalten.
 const BUILTIN_DESIGN_THEMES = [
   { id: 'builtin_cozy', name: 'Cozy', family: 'dark',
     coreColors: { bg: '#1D1A15', surface: '#30291F', nav: '#272219', modal: '#342C21', text: '#F0E5D2', border: '#A58A64', accent: '#78835C', font: '"Darling Letter"' },
@@ -329,7 +330,7 @@ const BUILTIN_DESIGN_THEMES = [
     bg: { source: 'scifi', size: 'cover', dim: 30 },
     calendar: { imageTheme: 'scifi' }, startHeader: { banner: 'scifi' },
     branding: { theme: 'scifi', useLogo: true }, graphics: { mode: 'theme', theme: 'scifi' },
-    projectWald: { theme: 'cozy' } },
+    projectWald: { theme: 'scifi' } },
   { id: 'builtin_forest', name: 'Forest', family: 'dark',
     coreColors: { bg: '#101511', surface: '#1B231B', nav: '#161D17', modal: '#202920', text: '#DDD9C7', border: '#66745D', accent: '#71845A', font: "'Cinzel', serif" },
     cardOpacity: 85, fontSize: 105,
@@ -458,8 +459,8 @@ function applyStartHeaderTheme(id, override) {
 // Regulärer Bestandteil der Theme-Konfiguration, gleichwertig zu Kalender/
 // Start-Header/Branding — jedes Theme (eingebaut wie eigen) besitzt ein
 // eigenes, explizit gespeichertes Feld ct.projectWald.theme, das auf einen
-// BRANDING_THEMES-Eintrag MIT eigenem `projects`-Set zeigt (aktuell 'cozy'
-// oder 'forest'). Anders als Kalender/Start-Header (reine CSS-Attribute)
+// BRANDING_THEMES-Eintrag MIT eigenem `projects`-Set zeigt (aktuell 'cozy',
+// 'forest' oder 'scifi'). Anders als Kalender/Start-Header (reine CSS-Attribute)
 // wird der Projekte-Tab komplett aus JS gerendert (js/forest.js,
 // js/project-tree.js) — diese Funktion liefert deshalb direkt das zu
 // verwendende `projects`-Objekt zurück, statt nur ein Attribut zu setzen.
@@ -504,8 +505,8 @@ function refreshProjectWald() {
 }
 
 // Füllt das Projektwald-Dropdown im Theme-Editor — nur BRANDING_THEMES-
-// Einträge MIT eigenem `projects`-Set (aktuell Cozy, Forest); ein künftiges
-// weiteres Set (z.B. Cyberpunk) taucht hier automatisch auf, sobald es dort
+// Einträge MIT eigenem `projects`-Set (aktuell Cozy, Forest, Sci-Fi); ein
+// künftiges weiteres Set (z.B. Cyberpunk) taucht hier automatisch auf, sobald es dort
 // ein `projects`-Unterobjekt bekommt — keine zweite, separat zu pflegende
 // Liste. Bewusst kein "Kein Bild"-Eintrag (anders als Kalender/Start-
 // Header) — der Projekte-Tab braucht immer ein konkretes Grafik-Set.
@@ -544,7 +545,12 @@ function renderProjectWaldThemeSelect() {
 // `projects` (optional): Projektwald-Grafik-Set für den Projekte-Tab (siehe
 // getActiveProjectWald() unten, js/forest.js, js/project-tree.js) — anders
 // als calendar/startHeader komplett JS-gerendert, kein CSS-Attribut. Nur
-// Themes mit eigenem Set (aktuell Cozy, Forest) tragen dieses Feld.
+// Themes mit eigenem Set (aktuell Cozy, Forest, Sci-Fi) tragen dieses Feld.
+// mainDecor/extraDecor tragen jeweils ein `variants`-Array statt eines
+// einzelnen `src` — bei nur einem Eintrag (Cozy/Forest) identisch zum
+// bisherigen Verhalten; mehrere Einträge (Sci-Fi: Land/Lights) werden
+// rotierend je Haupt-/Nebenaufgabe zugewiesen, siehe
+// getOrAssignDecorVariant() in js/project-tree.js.
 const BRANDING_THEMES = [
   { id: 'cozy',  label: 'Cozy',   icon: "assets/cozy/cozy icon.svg",            iconType: 'image/svg+xml', logo: "assets/cozy/cozy logo.png",            background: "assets/cozy/cozy background.png",
     calendar: { spring: "assets/cozy/cozy spring.png", summer: "assets/cozy/cozy summer.png", fall: "assets/cozy/cozy fall.png", winter: "assets/cozy/cozy winter.png" },
@@ -557,12 +563,39 @@ const BRANDING_THEMES = [
       setId: 'cozy',
       background: "assets/cozy/cozy prj forest.png",
       treeCount: 5, treePrefix: "assets/cozy/cozy prj tree_", doneSuffix: "_fall",
-      mainDecor:  { src: "assets/cozy/cozy prj apple.png",  alt: "Apfel",       cls: 'pdt-tree-decor-apple',  ellipse: { cx: 50, cy: 34, rx: 38, ry: 28 } },
-      extraDecor: { src: "assets/cozy/cozy prj flower.png", alt: "Apfelblüte", cls: 'pdt-tree-decor-flower', ellipse: { cx: 50, cy: 34, rx: 38, ry: 28 } },
+      mainDecor:  { variants: ["assets/cozy/cozy prj apple.png"],  alt: "Apfel",       cls: 'pdt-tree-decor-apple',  ellipse: { cx: 50, cy: 34, rx: 38, ry: 28 } },
+      extraDecor: { variants: ["assets/cozy/cozy prj flower.png"], alt: "Apfelblüte", cls: 'pdt-tree-decor-flower', ellipse: { cx: 50, cy: 34, rx: 38, ry: 28 } },
     } },
   { id: 'scifi', label: 'Sci-Fi', icon: "assets/images sci-fi/sci-fi icon.png", iconType: 'image/png',      logo: "assets/images sci-fi/sci-fi logo.png", background: "assets/images sci-fi/sci-fi background.png",
     calendar: { spring: "assets/images sci-fi/sci-fi spring.png", summer: "assets/images sci-fi/sci-fi summer.png", fall: "assets/images sci-fi/sci-fi fall.png", winter: "assets/images sci-fi/sci-fi winter.png" },
-    startHeader: { day: "assets/images sci-fi/sci-fi start banner day.png", night: "assets/images sci-fi/sci-fi start banner night.png" } },
+    startHeader: { day: "assets/images sci-fi/sci-fi start banner day.png", night: "assets/images sci-fi/sci-fi start banner night.png" },
+    // Space-Projektwald: Planeten (treePrefix/doneSuffix, exakt dasselbe
+    // Namensschema wie Cozy/Forest) repräsentieren Projekte; Land- und
+    // Lights-Grafiken bekommen MEHRERE Varianten (variants-Array statt
+    // einzelnem src) für die rotierende Zuordnung je Hauptaufgabe/
+    // Nebenaufgabe — siehe getOrAssignDecorVariant() in project-tree.js.
+    projects: {
+      setId: 'space',
+      background: "assets/images sci-fi/sci-fi prj space.png",
+      treeCount: 3, treePrefix: "assets/images sci-fi/sci-fi prj planet_", doneSuffix: "_done",
+      mainDecor:  {
+        variants: [
+          "assets/images sci-fi/sci-fi prj land_1.png",
+          "assets/images sci-fi/sci-fi prj land_2.png",
+          "assets/images sci-fi/sci-fi prj land_3.png",
+          "assets/images sci-fi/sci-fi prj land_4.png",
+        ],
+        alt: "Landmasse", cls: 'pdt-tree-decor-land', ellipse: { cx: 50, cy: 50, rx: 30, ry: 30 },
+      },
+      extraDecor: {
+        variants: [
+          "assets/images sci-fi/sci-fi prj lights_1.png",
+          "assets/images sci-fi/sci-fi prj lights_2.png",
+          "assets/images sci-fi/sci-fi prj lights_3.png",
+        ],
+        alt: "Licht", cls: 'pdt-tree-decor-lights', ellipse: { cx: 50, cy: 50, rx: 30, ry: 30 },
+      },
+    } },
   { id: 'forest', label: 'Forest', icon: "assets/forest/forest icon.png", iconType: 'image/png', logo: "assets/forest/forest logo.png", background: "assets/forest/forest background.png",
     calendar: { spring: "assets/forest/forest spring.png", summer: "assets/forest/forest summer.png", fall: "assets/forest/forest fall.png", winter: "assets/forest/forest winter.png" },
     startHeader: { day: "assets/forest/forest start banner day.png", night: "assets/forest/forest start banner night.png" },
@@ -570,8 +603,8 @@ const BRANDING_THEMES = [
       setId: 'forest',
       background: "assets/forest/forest prj forest.png",
       treeCount: 3, treePrefix: "assets/forest/forest prj tree_", doneSuffix: "_done",
-      mainDecor:  { src: "assets/forest/forest prj fairy.png",    alt: "Fee",       cls: 'pdt-tree-decor-fairy',    ellipse: { cx: 50, cy: 36, rx: 17, ry: 22 } },
-      extraDecor: { src: "assets/forest/forest prj mushroom.png", alt: "Pilzwesen", cls: 'pdt-tree-decor-mushroom', ellipse: { cx: 50, cy: 88, rx: 32, ry: 6 } },
+      mainDecor:  { variants: ["assets/forest/forest prj fairy.png"],    alt: "Fee",       cls: 'pdt-tree-decor-fairy',    ellipse: { cx: 50, cy: 36, rx: 17, ry: 22 } },
+      extraDecor: { variants: ["assets/forest/forest prj mushroom.png"], alt: "Pilzwesen", cls: 'pdt-tree-decor-mushroom', ellipse: { cx: 50, cy: 88, rx: 32, ry: 6 } },
     } },
   { id: 'royal', label: 'Royal', icon: "assets/royal/royal icon.png", iconType: 'image/png', logo: "assets/royal/royal logo.png", background: "assets/royal/royal background.png",
     calendar: { spring: "assets/royal/royal spring.png", summer: "assets/royal/royal summer.png", fall: "assets/royal/royal fall.png", winter: "assets/royal/royal winter.png" },

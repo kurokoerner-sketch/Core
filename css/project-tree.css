@@ -218,3 +218,24 @@
   height: 6.2%;
   transform: translate(-50%, -100%);
 }
+
+/* Space-Deko (Land/Lights) — relative (%) wie Forest oben. Land-Grafiken
+   sind quadratische Inseln/Formen, etwas größer als die Lights, die dezent
+   auf dem Planeten "twinkeln" (leichtes Opazitäts-Pulsieren statt Bewegung,
+   damit sie nicht wie Partikel über die Planetenoberfläche wandern). */
+.pdt-tree-decor-land {
+  width: 11%;
+  height: 11%;
+}
+.pdt-tree-decor-lights {
+  width: 7%;
+  height: 7%;
+  animation: pdt-lights-twinkle 2.6s ease-in-out infinite;
+}
+@keyframes pdt-lights-twinkle {
+  0%, 100% { opacity: 0.75; }
+  50%      { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdt-tree-decor-lights { animation: none; }
+}
