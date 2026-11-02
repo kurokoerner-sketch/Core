@@ -223,6 +223,11 @@ function setTheme(name) {
   if (typeof applyCalendarImageTheme === 'function') applyCalendarImageTheme(theme);
   if (typeof applyStartHeaderTheme === 'function') applyStartHeaderTheme(theme);
   if (typeof applyBranding === 'function') applyBranding(theme);
+  // Projektwald ist ein regulärer Bestandteil der Theme-Konfiguration
+  // (siehe getActiveProjectWald()/ct.projectWald in js/theme-engine.js) —
+  // jedes Theme trägt seinen eigenen Wert, deshalb reicht ein einfaches
+  // Neu-Rendern hier, ohne jede Sonderfall-Logik für einzelne Theme-Namen.
+  if (typeof refreshProjectWald === 'function') refreshProjectWald();
 }
 
 function applyColors() {

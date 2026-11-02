@@ -193,3 +193,28 @@
   filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
 }
 .pdt-tree-decor-flower { width: 20px; height: 20px; }
+
+/* Forest-Deko (Fee/Pilzwesen) — relative (%) statt fixer px-Größe, damit sie
+   mit dem tatsächlich gerenderten Baumbild mitskalieren (.pdt-tree-decor hat
+   dieselbe Box wie .pdt-tree-wrap, siehe oben). Nur für die Forest-Klassen —
+   Cozys Apfel/Blüte oben bleiben bei fixen px unangetastet. Fee ~1.5× größer
+   als die Basisgröße, damit sie bei der Baumgröße des Forest-Sets gut sichtbar
+   bleibt; Pilzwesen etwas kleiner und am Fuß statt mittig verankert (sitzt auf
+   dem Boden, nicht in der Luft). */
+.pdt-tree-decor-fairy {
+  width: 8.5%;
+  height: 8.5%;
+  animation: pdt-fairy-float 3.4s ease-in-out infinite;
+}
+@keyframes pdt-fairy-float {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50%      { transform: translate(-50%, -50%) translateY(-6%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdt-tree-decor-fairy { animation: none; }
+}
+.pdt-tree-decor-mushroom {
+  width: 6.2%;
+  height: 6.2%;
+  transform: translate(-50%, -100%);
+}

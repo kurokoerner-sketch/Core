@@ -2681,28 +2681,32 @@
 
       <!-- Grafische Elemente — Modul: Theme-Engine. EIN gemeinsamer
            tb-group für Kalender/Start Header/Logo & Icon + Logo/Icon-
-           Umschaltung (Einzel-Controls unverändert, nur als schlichte
-           Zeilen statt eigener Unterabschnitte organisiert, damit die
-           Kategorie optisch als ein zusammenhängender Block erscheint —
-           keine internen Trennlinien mehr zwischen Kalender/Start
-           Header/Logo & Icon/Logo verwenden). Der Hintergrund ist
+           Umschaltung/Projektwald (Einzel-Controls unverändert, nur als
+           schlichte Zeilen statt eigener Unterabschnitte organisiert,
+           damit die Kategorie optisch als ein zusammenhängender Block
+           erscheint — keine internen Trennlinien mehr zwischen Kalender/
+           Start Header/Logo & Icon/Projektwald). Der Hintergrund ist
            ausdrücklich NICHT Teil dieser Kategorie (siehe eigenständige
-           Gruppe oben). "Theme auswählen" setzt die drei Theme-Elemente
+           Gruppe oben). "Theme auswählen" setzt die vier Theme-Elemente
            zentral über applyGraphicsThemeToControls() auf dasselbe
-           BRANDING_THEMES-Theme und blendet #theme-builder-graphics-detail
-           aus; "Individuelle Anpassung" blendet es unverändert wieder
-           ein. Keine der Funktionen wird hier neu gebaut, nur
+           BRANDING_THEMES-Theme (Projektwald fällt dabei auf 'cozy'
+           zurück, falls das gewählte Theme kein eigenes Grafik-Set besitzt)
+           und blendet #theme-builder-graphics-detail aus; "Individuelle
+           Anpassung" blendet es unverändert wieder ein — jedes der vier
+           Elemente, auch Projektwald, ist dort unabhängig von den anderen
+           wählbar. Keine der Funktionen wird hier neu gebaut, nur
            umorganisiert bzw. zentral vorbelegt. "Logo verwenden" steht
            bewusst außerhalb von #theme-builder-graphics-detail und ist
            dadurch in JEDEM Modus sichtbar — er wählt kein Theme aus,
            sondern nur Icon vs. Logo, und berührt den Hintergrund ebenfalls
            nicht. Pro Theme gespeichert (ct.graphics.mode / ct.graphics.theme
            / ct.calendar.imageTheme / ct.startHeader.banner /
-           ct.branding.theme / ct.branding.useLogo); bestehende Themes ohne
-           ct.graphics werden per detectGraphicsMode() aus den drei
-           Theme-Einzelwerten abgeleitet (stimmen alle drei bereits überein
-           → "Theme auswählen", sonst "Individuelle Anpassung" — der
-           Hintergrund und der Logo-Toggle fließen dort NICHT ein). -->
+           ct.branding.theme / ct.branding.useLogo / ct.projectWald.theme);
+           bestehende Themes ohne ct.graphics werden per detectGraphicsMode()
+           aus den vier Theme-Einzelwerten abgeleitet (stimmen alle vier
+           bereits überein → "Theme auswählen", sonst "Individuelle
+           Anpassung" — der Hintergrund und der Logo-Toggle fließen dort
+           NICHT ein). -->
       <div class="tb-group">
         <span class="panel-label">Grafische Elemente</span>
         <div class="tb-template-row" id="theme-builder-graphics-mode">
@@ -2743,6 +2747,20 @@
           <div class="tb-bg-opt-row">
             <span>Logo &amp; Icon</span>
             <select class="modal-select" id="theme-builder-branding-theme" style="width:auto;"></select>
+          </div>
+
+          <!-- Projektwald — wählt, welches Grafik-Set (Bäume/Landschaft/
+               Deko) der Projekte-Tab verwendet, unabhängig von den übrigen
+               grafischen Elementen. Optionen von
+               renderProjectWaldThemeSelect() aus BRANDING_THEMES — nur
+               Einträge mit eigenem `projects`-Set (aktuell Cozy, Forest).
+               Pro Theme gespeichert (ct.projectWald.theme), angewendet über
+               getActiveProjectWald() (js/theme-engine.js) direkt in
+               js/forest.js/js/project-tree.js — kein CSS-Attribut, da der
+               Projekte-Tab komplett aus JS gerendert wird. -->
+          <div class="tb-bg-opt-row">
+            <span>Projektwald</span>
+            <select class="modal-select" id="theme-builder-projectwald" style="width:auto;"></select>
           </div>
         </div>
 

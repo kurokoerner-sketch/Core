@@ -306,49 +306,65 @@ function saveThemeBackgrounds() { DB.set('themeBackgrounds', themeBackgrounds); 
 // (siehe applyCustomThemeVars(): die leitet --Variablen seit einem früheren
 // Fix ohnehin live aus coreColors/cardOpacity/fontSize ab, nie aus einer
 // eingefrorenen vars-Momentaufnahme).
+// projectWald: welches BRANDING_THEMES-Projektwald-Set (siehe .projects
+// weiter unten) dieses Standard-Theme für den Projekte-Tab verwendet —
+// genau wie calendar/startHeader/branding ein eigenes, explizit
+// gespeichertes Feld, nie aus dem Theme-Namen abgeleitet (siehe
+// getActiveProjectWald() unten). Nur Cozy und Forest besitzen aktuell ein
+// eigenes Grafik-Set (assets/cozy/"cozy prj *", assets/forest/"forest prj
+// *") — die übrigen Themes bekommen bewusst 'cozy' als nachvollziehbare
+// Standardzuordnung (das bereits vorhandene, ursprüngliche Set), bis sie
+// ein eigenes Projektwald-Set erhalten.
 const BUILTIN_DESIGN_THEMES = [
   { id: 'builtin_cozy', name: 'Cozy', family: 'dark',
     coreColors: { bg: '#1D1A15', surface: '#30291F', nav: '#272219', modal: '#342C21', text: '#F0E5D2', border: '#A58A64', accent: '#78835C', font: '"Darling Letter"' },
     cardOpacity: 90, fontSize: 125,
     bg: { source: 'cozy', size: 'cover', dim: 30 },
     calendar: { imageTheme: 'cozy' }, startHeader: { banner: 'cozy' },
-    branding: { theme: 'cozy', useLogo: true }, graphics: { mode: 'theme', theme: 'cozy' } },
+    branding: { theme: 'cozy', useLogo: true }, graphics: { mode: 'theme', theme: 'cozy' },
+    projectWald: { theme: 'cozy' } },
   { id: 'builtin_space', name: 'Space', family: 'dark',
     coreColors: { bg: '#07101B', surface: '#0C1928', nav: '#091522', modal: '#101E2E', text: '#DCE9F3', border: '#547896', accent: '#397FB5', font: "'Orbitron', sans-serif" },
     cardOpacity: 90, fontSize: 100,
     bg: { source: 'scifi', size: 'cover', dim: 30 },
     calendar: { imageTheme: 'scifi' }, startHeader: { banner: 'scifi' },
-    branding: { theme: 'scifi', useLogo: true }, graphics: { mode: 'theme', theme: 'scifi' } },
+    branding: { theme: 'scifi', useLogo: true }, graphics: { mode: 'theme', theme: 'scifi' },
+    projectWald: { theme: 'cozy' } },
   { id: 'builtin_forest', name: 'Forest', family: 'dark',
     coreColors: { bg: '#101511', surface: '#1B231B', nav: '#161D17', modal: '#202920', text: '#DDD9C7', border: '#66745D', accent: '#71845A', font: "'Cinzel', serif" },
     cardOpacity: 85, fontSize: 105,
     bg: { source: 'forest', size: 'cover', dim: 45 },
     calendar: { imageTheme: 'forest' }, startHeader: { banner: 'forest' },
-    branding: { theme: 'forest', useLogo: true }, graphics: { mode: 'theme', theme: 'forest' } },
+    branding: { theme: 'forest', useLogo: true }, graphics: { mode: 'theme', theme: 'forest' },
+    projectWald: { theme: 'forest' } },
   { id: 'builtin_royal', name: 'Royal', family: 'dark',
     coreColors: { bg: '#180D0B', surface: '#291512', nav: '#21100E', modal: '#301815', text: '#E9DCC5', border: '#947354', accent: '#9A7650', font: '"Blackwood Castle"' },
     cardOpacity: 85, fontSize: 125,
     bg: { source: 'royal', size: 'cover', dim: 40 },
     calendar: { imageTheme: 'royal' }, startHeader: { banner: 'royal' },
-    branding: { theme: 'royal', useLogo: true }, graphics: { mode: 'theme', theme: 'royal' } },
+    branding: { theme: 'royal', useLogo: true }, graphics: { mode: 'theme', theme: 'royal' },
+    projectWald: { theme: 'cozy' } },
   { id: 'builtin_cyberpunk', name: 'Cyberpunk', family: 'dark',
     coreColors: { bg: '#080A13', surface: '#111323', nav: '#0C0E19', modal: '#15172A', text: '#E5E2F2', border: '#55456E', accent: '#B92DAF', font: '"Shizuoka Cyberpunk"' },
     cardOpacity: 85, fontSize: 105,
     bg: { source: 'cyberpunk', size: 'cover', dim: 40 },
     calendar: { imageTheme: 'cyberpunk' }, startHeader: { banner: 'cyberpunk' },
-    branding: { theme: 'cyberpunk', useLogo: true }, graphics: { mode: 'theme', theme: 'cyberpunk' } },
+    branding: { theme: 'cyberpunk', useLogo: true }, graphics: { mode: 'theme', theme: 'cyberpunk' },
+    projectWald: { theme: 'cozy' } },
   { id: 'builtin_lab', name: 'Laboratory', family: 'dark',
     coreColors: { bg: '#0E1211', surface: '#181D1B', nav: '#121715', modal: '#1C2220', text: '#D8DBD5', border: '#53635C', accent: '#477867', font: '"TechnicalStencilVP"' },
     cardOpacity: 85, fontSize: 140,
     bg: { source: 'lab', size: 'cover', dim: 40 },
     calendar: { imageTheme: 'lab' }, startHeader: { banner: 'lab' },
-    branding: { theme: 'lab', useLogo: true }, graphics: { mode: 'theme', theme: 'lab' } },
+    branding: { theme: 'lab', useLogo: true }, graphics: { mode: 'theme', theme: 'lab' },
+    projectWald: { theme: 'cozy' } },
   { id: 'builtin_zombie', name: 'Zombie', family: 'dark',
     coreColors: { bg: '#141310', surface: '#211F1A', nav: '#191814', modal: '#27241E', text: '#DDD8CB', border: '#665E50', accent: '#756F4D', font: '"Capture it"' },
     cardOpacity: 85, fontSize: 100,
     bg: { source: 'zombie', size: 'cover', dim: 30 },
     calendar: { imageTheme: 'zombie' }, startHeader: { banner: 'zombie' },
-    branding: { theme: 'zombie', useLogo: true }, graphics: { mode: 'theme', theme: 'zombie' } },
+    branding: { theme: 'zombie', useLogo: true }, graphics: { mode: 'theme', theme: 'zombie' },
+    projectWald: { theme: 'cozy' } },
 ];
 
 // Eingebaute Standardvorlagen sind unveränderbar — kein Override-/Patch-
@@ -438,6 +454,67 @@ function applyStartHeaderTheme(id, override) {
   document.documentElement.setAttribute('data-start-header-theme', banner);
 }
 
+// ── Projektwald (Projektwald-Ansicht + Detailbaum) ──────────────────────
+// Regulärer Bestandteil der Theme-Konfiguration, gleichwertig zu Kalender/
+// Start-Header/Branding — jedes Theme (eingebaut wie eigen) besitzt ein
+// eigenes, explizit gespeichertes Feld ct.projectWald.theme, das auf einen
+// BRANDING_THEMES-Eintrag MIT eigenem `projects`-Set zeigt (aktuell 'cozy'
+// oder 'forest'). Anders als Kalender/Start-Header (reine CSS-Attribute)
+// wird der Projekte-Tab komplett aus JS gerendert (js/forest.js,
+// js/project-tree.js) — diese Funktion liefert deshalb direkt das zu
+// verwendende `projects`-Objekt zurück, statt nur ein Attribut zu setzen.
+// Fallback 'cozy' gilt für: fehlendes Feld bei älteren eigenen Themes
+// (sicherer Standardwert statt Migration, Punkt 6 des Auftrags), Themes
+// ohne eigenes Set (z.B. Royal/Cyberpunk), und eingebaute reine CSS-Themes
+// (Light/Classic Dark, kein ct). Keine Sonderfall-Zuordnung anhand des
+// Theme-Namens — ausschließlich über das gespeicherte Feld bzw. dessen
+// Fallback (Punkt 4/8/9 des Auftrags).
+function getActiveProjectWald(id) {
+  const cozyProjects = findBrandingTheme('cozy').projects;
+  // Live-Vorschau im Theme-Editor: nur aktiv, während GENAU das gerade
+  // bearbeitete Theme auch das aktive ist (sonst würde das Bearbeiten
+  // eines inaktiven Themes den sichtbaren Projektwald verändern) — exakt
+  // dasselbe Prinzip wie previewGraphicsLive() für Kalender/Start-Header/
+  // Branding, hier nur als kurzlebiger Override statt Funktionsparameter,
+  // weil der Projektwald über mehrere Funktionen (buildForestTree(),
+  // updateDetailTreeElements()) statt eines einzelnen Attributs gerendert
+  // wird. Wird nie gespeichert, kein zweiter Speicherort.
+  if (_teProjectWaldPreview !== null && _teBuilderEditId === id && id === theme) {
+    const bt = findBrandingTheme(_teProjectWaldPreview);
+    return (bt && bt.projects) || cozyProjects;
+  }
+  const ct = getCustomTheme(id);
+  const projTheme = (ct && ct.projectWald && ct.projectWald.theme) || 'cozy';
+  const bt = findBrandingTheme(projTheme);
+  return (bt && bt.projects) || cozyProjects;
+}
+
+// Rendert den Projekte-Tab neu, falls er gerade tatsächlich angezeigt wird
+// (Theme-Wechsel soll ihn nicht unnötig im Hintergrund neu aufbauen) — von
+// setTheme() (main.js, typeof-Guard) und der Live-Vorschau im Theme-Editor
+// aufgerufen.
+function refreshProjectWald() {
+  if (typeof currentView === 'undefined' || currentView !== 'projects') return;
+  if (typeof currentDetailProject !== 'undefined' && currentDetailProject) {
+    if (typeof renderProjectDetail === 'function') renderProjectDetail();
+    return;
+  }
+  const wrap = document.getElementById('project-forest-wrap');
+  if (wrap && wrap.style.display !== 'none' && typeof renderForest === 'function') renderForest();
+}
+
+// Füllt das Projektwald-Dropdown im Theme-Editor — nur BRANDING_THEMES-
+// Einträge MIT eigenem `projects`-Set (aktuell Cozy, Forest); ein künftiges
+// weiteres Set (z.B. Cyberpunk) taucht hier automatisch auf, sobald es dort
+// ein `projects`-Unterobjekt bekommt — keine zweite, separat zu pflegende
+// Liste. Bewusst kein "Kein Bild"-Eintrag (anders als Kalender/Start-
+// Header) — der Projekte-Tab braucht immer ein konkretes Grafik-Set.
+function renderProjectWaldThemeSelect() {
+  const sel = document.getElementById('theme-builder-projectwald');
+  if (!sel) return;
+  sel.innerHTML = BRANDING_THEMES.filter(b => b.projects).map(b => `<option value="${b.id}">${b.label}</option>`).join('');
+}
+
 // ── Taskbar-/Favicon-Branding ("Logo & Icon") ───────────────────────────
 // Zwei unabhängige, pro Theme gespeicherte Werte (ct.branding):
 //   - theme:   welches Branding-Theme liefert Icon+Logo (Registry unten,
@@ -464,16 +541,38 @@ function applyStartHeaderTheme(id, override) {
 // Start-Header läuft weiterhin rein über CSS-Attributselektoren
 // (css/calendar.css [data-cal-image-theme], css/today.css
 // [data-start-header-theme]), exakt wie bei Cozy/Sci-Fi schon bisher.
+// `projects` (optional): Projektwald-Grafik-Set für den Projekte-Tab (siehe
+// getActiveProjectWald() unten, js/forest.js, js/project-tree.js) — anders
+// als calendar/startHeader komplett JS-gerendert, kein CSS-Attribut. Nur
+// Themes mit eigenem Set (aktuell Cozy, Forest) tragen dieses Feld.
 const BRANDING_THEMES = [
   { id: 'cozy',  label: 'Cozy',   icon: "assets/cozy/cozy icon.svg",            iconType: 'image/svg+xml', logo: "assets/cozy/cozy logo.png",            background: "assets/cozy/cozy background.png",
     calendar: { spring: "assets/cozy/cozy spring.png", summer: "assets/cozy/cozy summer.png", fall: "assets/cozy/cozy fall.png", winter: "assets/cozy/cozy winter.png" },
-    startHeader: { day: "assets/cozy/cozy start banner day.png", night: "assets/cozy/cozy start banner night.png" } },
+    startHeader: { day: "assets/cozy/cozy start banner day.png", night: "assets/cozy/cozy start banner night.png" },
+    // Projektwald-Grafik-Set — Modul: getActiveProjectWald() unten. Eigenes
+    // Unterobjekt (nicht nur ein Pfad), da der Projekte-Tab mehrere
+    // zusammengehörige Assets + Layout-Parameter braucht (Baumanzahl,
+    // Deko-Ellipsen), nicht nur ein einzelnes Bild wie calendar/startHeader.
+    projects: {
+      setId: 'cozy',
+      background: "assets/cozy/cozy prj forest.png",
+      treeCount: 5, treePrefix: "assets/cozy/cozy prj tree_", doneSuffix: "_fall",
+      mainDecor:  { src: "assets/cozy/cozy prj apple.png",  alt: "Apfel",       cls: 'pdt-tree-decor-apple',  ellipse: { cx: 50, cy: 34, rx: 38, ry: 28 } },
+      extraDecor: { src: "assets/cozy/cozy prj flower.png", alt: "Apfelblüte", cls: 'pdt-tree-decor-flower', ellipse: { cx: 50, cy: 34, rx: 38, ry: 28 } },
+    } },
   { id: 'scifi', label: 'Sci-Fi', icon: "assets/images sci-fi/sci-fi icon.png", iconType: 'image/png',      logo: "assets/images sci-fi/sci-fi logo.png", background: "assets/images sci-fi/sci-fi background.png",
     calendar: { spring: "assets/images sci-fi/sci-fi spring.png", summer: "assets/images sci-fi/sci-fi summer.png", fall: "assets/images sci-fi/sci-fi fall.png", winter: "assets/images sci-fi/sci-fi winter.png" },
     startHeader: { day: "assets/images sci-fi/sci-fi start banner day.png", night: "assets/images sci-fi/sci-fi start banner night.png" } },
   { id: 'forest', label: 'Forest', icon: "assets/forest/forest icon.png", iconType: 'image/png', logo: "assets/forest/forest logo.png", background: "assets/forest/forest background.png",
     calendar: { spring: "assets/forest/forest spring.png", summer: "assets/forest/forest summer.png", fall: "assets/forest/forest fall.png", winter: "assets/forest/forest winter.png" },
-    startHeader: { day: "assets/forest/forest start banner day.png", night: "assets/forest/forest start banner night.png" } },
+    startHeader: { day: "assets/forest/forest start banner day.png", night: "assets/forest/forest start banner night.png" },
+    projects: {
+      setId: 'forest',
+      background: "assets/forest/forest prj forest.png",
+      treeCount: 3, treePrefix: "assets/forest/forest prj tree_", doneSuffix: "_done",
+      mainDecor:  { src: "assets/forest/forest prj fairy.png",    alt: "Fee",       cls: 'pdt-tree-decor-fairy',    ellipse: { cx: 50, cy: 36, rx: 17, ry: 22 } },
+      extraDecor: { src: "assets/forest/forest prj mushroom.png", alt: "Pilzwesen", cls: 'pdt-tree-decor-mushroom', ellipse: { cx: 50, cy: 88, rx: 32, ry: 6 } },
+    } },
   { id: 'royal', label: 'Royal', icon: "assets/royal/royal icon.png", iconType: 'image/png', logo: "assets/royal/royal logo.png", background: "assets/royal/royal background.png",
     calendar: { spring: "assets/royal/royal spring.png", summer: "assets/royal/royal summer.png", fall: "assets/royal/royal fall.png", winter: "assets/royal/royal winter.png" },
     startHeader: { day: "assets/royal/royal start banner day.png", night: "assets/royal/royal start banner night.png" } },
@@ -886,6 +985,7 @@ let _teBuilderExistingBg  = null;   // bg-Metadaten des bearbeiteten Themes beim
 let _teBuilderBgCleared   = false;  // Nutzer hat "Entfernen" geklickt
 let _teBuilderPreviewObjectUrl = null; // separate Object-URL nur für die kleine Editor-Vorschau (nicht die echte Seite)
 let _teBuilderGraphicsMode = 'theme';  // 'theme' | 'custom' — Zustand des "Grafische Elemente"-Umschalters
+let _teProjectWaldPreview = null;      // Live-Vorschau des Projektwald-Dropdowns — siehe getActiveProjectWald() oben, nie gespeichert
 
 // ── "Grafische Elemente" — gemeinsamer Modus für Kalender/Start-Header/
 // Logo & Icon ─────────────────────────────────────────────────────────────
@@ -898,49 +998,67 @@ let _teBuilderGraphicsMode = 'theme';  // 'theme' | 'custom' — Zustand des "Gr
 
 // Ermittelt Modus + Theme für ein bestehendes Theme: nutzt ein bereits
 // gespeichertes ct.graphics, falls vorhanden; sonst wird aus den drei
-// tatsächlichen Einzelwerten (Kalender/Start-Header/Logo&Icon-Theme —
-// der Hintergrund fließt hier NICHT ein) abgeleitet — stimmen alle drei
-// bereits mit einem gültigen BRANDING_THEMES-Eintrag überein, war es
-// faktisch schon "ein Theme für alles" (→ mode:'theme'), sonst
-// "Individuelle Anpassung". Rein lesend, wie migrateBgMeta() — nichts
-// wird zurückgeschrieben.
-function detectGraphicsMode(explicitGraphics, calendarTheme, startHeaderTheme, brandingTheme) {
+// tatsächlichen Einzelwerten (Kalender/Start-Header/Logo&Icon-Theme/
+// Projektwald — der Hintergrund fließt hier NICHT ein) abgeleitet —
+// stimmen alle vier bereits mit einem gültigen BRANDING_THEMES-Eintrag
+// überein, war es faktisch schon "ein Theme für alles" (→ mode:'theme'),
+// sonst "Individuelle Anpassung". Rein lesend, wie migrateBgMeta() —
+// nichts wird zurückgeschrieben.
+// Projektwald braucht einen Sonderfall: nur Themes mit eigenem `projects`-
+// Set (Cozy, Forest) können ihn überhaupt auf sich selbst zeigen lassen —
+// applyGraphicsThemeToControls() setzt ihn für alle anderen bewusst auf
+// 'cozy' (Fallback). "expectedProjectWald" bildet genau das nach, damit
+// z.B. Royal (Projektwald fällt auf Cozy zurück) trotzdem korrekt als
+// "Theme auswählen: Royal" erkannt wird, statt fälschlich als
+// "Individuelle Anpassung" zu gelten.
+function detectGraphicsMode(explicitGraphics, calendarTheme, startHeaderTheme, brandingTheme, projectWaldTheme) {
   if (explicitGraphics && explicitGraphics.mode) return explicitGraphics;
-  const values = [calendarTheme, startHeaderTheme, brandingTheme];
-  const allSame = values.every(v => v && v === values[0]) && !!findBrandingTheme(values[0]);
-  return allSame ? { mode: 'theme', theme: values[0] } : { mode: 'custom' };
+  const x = calendarTheme;
+  const bt = x ? findBrandingTheme(x) : null;
+  const expectedProjectWald = (bt && bt.projects) ? x : 'cozy';
+  const allSame = !!x && !!bt && x === startHeaderTheme && x === brandingTheme && projectWaldTheme === expectedProjectWald;
+  return allSame ? { mode: 'theme', theme: x } : { mode: 'custom' };
 }
 
-// Zentrale Zuweisung: setzt EIN Theme auf die drei Einzel-Controls im
-// Builder (Hintergrund bewusst ausgenommen) — Kalender/Start-Header/
-// Logo&Icon nutzen bereits exakt dieselben BRANDING_THEMES-IDs
-// ("cozy"/"scifi"/…) als Options-Werte, deshalb reicht ein einfaches
-// Durchreichen ohne Übersetzungstabelle.
+// Zentrale Zuweisung: setzt EIN Theme auf die Einzel-Controls im Builder
+// (Hintergrund bewusst ausgenommen) — Kalender/Start-Header/Logo&Icon
+// nutzen bereits exakt dieselben BRANDING_THEMES-IDs ("cozy"/"scifi"/…)
+// als Options-Werte, deshalb reicht ein einfaches Durchreichen ohne
+// Übersetzungstabelle. Projektwald kann nicht jede BRANDING_THEMES-ID
+// annehmen (nur Einträge mit eigenem `projects`-Set) — besitzt das
+// gewählte Theme keins (z.B. Royal), fällt Projektwald auf 'cozy' zurück,
+// statt eine kaputte/leere Option zu zeigen.
 function applyGraphicsThemeToControls(themeId) {
   document.getElementById('theme-builder-calendar-image').value = themeId;
   document.getElementById('theme-builder-start-header').value = themeId;
   document.getElementById('theme-builder-branding-theme').value = themeId;
+  const bt = findBrandingTheme(themeId);
+  document.getElementById('theme-builder-projectwald').value = (bt && bt.projects) ? themeId : 'cozy';
   previewGraphicsLive();
 }
 
-// Live-Vorschau der drei Grafikelemente (Kalender/Start-Header/Logo & Icon
-// + Toggle) auf der ECHTEN Seite — bewusst NUR, wenn das gerade im Editor
-// geöffnete Theme auch das aktuell AKTIVE Theme ist. Sonst würde das
-// Bearbeiten eines anderen (inaktiven) Themes fälschlich den gerade
-// sichtbaren Kalender/Start-Header/Favicon verändern. Liest bewusst die
-// aktuellen, noch NICHT gespeicherten Formularwerte (nicht ct) und
-// übergibt sie als override an die bereits vorhandenen Apply-Funktionen —
-// keine zweite Preview-Implementierung. closeThemeBuilder() stellt beim
-// Schließen ohne Speichern den echten gespeicherten Zustand wieder her.
+// Live-Vorschau der Grafikelemente (Kalender/Start-Header/Logo & Icon +
+// Toggle/Projektwald) auf der ECHTEN Seite — bewusst NUR, wenn das gerade
+// im Editor geöffnete Theme auch das aktuell AKTIVE Theme ist. Sonst würde
+// das Bearbeiten eines anderen (inaktiven) Themes fälschlich den gerade
+// sichtbaren Kalender/Start-Header/Favicon/Projektwald verändern. Liest
+// bewusst die aktuellen, noch NICHT gespeicherten Formularwerte (nicht ct)
+// und übergibt sie als override an die bereits vorhandenen Apply-
+// Funktionen — keine zweite Preview-Implementierung. closeThemeBuilder()
+// stellt beim Schließen ohne Speichern den echten gespeicherten Zustand
+// wieder her.
 function previewGraphicsLive() {
   if (!_teBuilderEditId || _teBuilderEditId !== theme) return;
   const calVal = document.getElementById('theme-builder-calendar-image').value;
   const startVal = document.getElementById('theme-builder-start-header').value;
   const brandVal = document.getElementById('theme-builder-branding-theme').value;
   const useLogoVal = document.getElementById('theme-builder-branding-logo').checked;
+  const projectWaldVal = document.getElementById('theme-builder-projectwald').value;
   applyCalendarImageTheme(theme, calVal);
   applyStartHeaderTheme(theme, startVal);
   applyBranding(theme, { theme: brandVal, useLogo: useLogoVal });
+  _teProjectWaldPreview = projectWaldVal;
+  if (typeof refreshProjectWald === 'function') refreshProjectWald();
 }
 
 // "Logo verwenden": Standard AN, außer ein gespeicherter Wert sagt
@@ -987,6 +1105,7 @@ function initThemeBuilderGraphicsControls() {
   document.getElementById('theme-builder-start-header').addEventListener('change', previewGraphicsLive);
   document.getElementById('theme-builder-branding-theme').addEventListener('change', previewGraphicsLive);
   document.getElementById('theme-builder-branding-logo').addEventListener('change', previewGraphicsLive);
+  document.getElementById('theme-builder-projectwald').addEventListener('change', previewGraphicsLive);
 }
 
 const DEFAULT_BUILDER_CORE = {
@@ -1034,6 +1153,12 @@ function openThemeBuilder(editId) {
   renderBrandingThemeSelect();
   document.getElementById('theme-builder-branding-theme').value = (existing && existing.branding && existing.branding.theme) || BRANDING_THEMES[0].id;
   document.getElementById('theme-builder-branding-logo').checked = resolveUseLogo(existing && existing.branding);
+  // Projektwald: sicherer Standardwert 'cozy' für Themes ohne gespeichertes
+  // Feld (ältere eigene Themes, Punkt 6/3.4 des Auftrags) — keine Migration
+  // nötig, der Fallback greift genauso beim Lesen über getActiveProjectWald().
+  renderProjectWaldThemeSelect();
+  document.getElementById('theme-builder-projectwald').value = (existing && existing.projectWald && existing.projectWald.theme) || 'cozy';
+  _teProjectWaldPreview = null;
   renderFontSelect(core.font);
 
   // Hintergrund: eigenständig, NICHT Teil der gemeinsamen Grafik-Kategorie
@@ -1045,19 +1170,20 @@ function openThemeBuilder(editId) {
   document.getElementById('theme-builder-bg-source').value = (_teBuilderExistingBg && _teBuilderExistingBg.source) || 'none';
   syncThemeBuilderBgUI();
 
-  // Grafische Elemente (Kalender/Start-Header/Logo&Icon-Theme): Modus
-  // erkennen (gespeichert oder aus den drei Einzelwerten oben abgeleitet
-  // — der Hintergrund fließt bewusst NICHT mehr in diese Erkennung ein)
-  // und Editor entsprechend zeigen. Ein brandneues Theme (kein "existing")
-  // startet bewusst im einfacheren "Theme auswählen"-Modus mit dem ersten
-  // Registry-Eintrag.
+  // Grafische Elemente (Kalender/Start-Header/Logo&Icon-Theme/Projektwald):
+  // Modus erkennen (gespeichert oder aus den vier Einzelwerten oben
+  // abgeleitet — der Hintergrund fließt bewusst NICHT mehr in diese
+  // Erkennung ein) und Editor entsprechend zeigen. Ein brandneues Theme
+  // (kein "existing") startet bewusst im einfacheren "Theme auswählen"-
+  // Modus mit dem ersten Registry-Eintrag.
   renderGraphicsThemeSelect();
   const graphics = existing
     ? detectGraphicsMode(
         existing.graphics || null,
         existing.calendar ? existing.calendar.imageTheme : null,
         existing.startHeader ? existing.startHeader.banner : null,
-        existing.branding ? existing.branding.theme : null
+        existing.branding ? existing.branding.theme : null,
+        existing.projectWald ? existing.projectWald.theme : null
       )
     : { mode: 'theme', theme: BRANDING_THEMES[0].id };
   document.getElementById('theme-builder-graphics-theme').value = graphics.theme || BRANDING_THEMES[0].id;
@@ -1079,10 +1205,13 @@ function closeThemeBuilder() {
   // setTheme() (volle Neuanwendung mit den frisch gespeicherten Werten)
   // VOR closeThemeBuilder() auf — dieser Aufruf hier ist dann ein
   // harmloses, redundantes Re-Apply derselben (jetzt aktuellen) Daten.
-  if (_teBuilderEditId && _teBuilderEditId === theme) {
+  const wasPreviewingActive = _teBuilderEditId && _teBuilderEditId === theme;
+  _teProjectWaldPreview = null; // vor dem Re-Apply zurücksetzen, sonst würde refreshProjectWald() gleich wieder die Vorschau statt den echten Wert zeigen
+  if (wasPreviewingActive) {
     applyCalendarImageTheme(theme);
     applyStartHeaderTheme(theme);
     applyBranding(theme);
+    if (typeof refreshProjectWald === 'function') refreshProjectWald();
   }
   document.getElementById('theme-builder-modal-overlay').classList.add('hidden');
   _teBuilderEditId = null;
@@ -1131,11 +1260,11 @@ function renderThemeTemplateStrip() {
       // Einstellungen — unverändertes bisheriges Verhalten (generischer
       // Cozy/Sci-Fi-Platzhalter, wie zuvor).
       const bg = migrateBgMeta(themeBackgrounds[reg.id] || null);
-      const calendarImageTheme = 'cozy', startHeaderBanner = 'scifi', brandingTheme = BRANDING_THEMES[0].id;
+      const calendarImageTheme = 'cozy', startHeaderBanner = 'scifi', brandingTheme = BRANDING_THEMES[0].id, projectWaldTheme = 'cozy';
       return {
         name: reg.label, core: reg.core, cardOpacity: 100, fontSize: 100, bg,
-        calendarImageTheme, startHeaderBanner, brandingTheme, brandingUseLogo: resolveUseLogo(),
-        graphics: detectGraphicsMode(null, calendarImageTheme, startHeaderBanner, brandingTheme),
+        calendarImageTheme, startHeaderBanner, brandingTheme, brandingUseLogo: resolveUseLogo(), projectWaldTheme,
+        graphics: detectGraphicsMode(null, calendarImageTheme, startHeaderBanner, brandingTheme, projectWaldTheme),
       };
     })
     // Die sieben eingebauten grafischen Standardvorlagen: vollständige
@@ -1157,6 +1286,7 @@ function renderThemeTemplateStrip() {
       startHeaderBanner: bt.startHeader.banner,
       brandingTheme: bt.branding.theme,
       brandingUseLogo: resolveUseLogo(bt.branding),
+      projectWaldTheme: bt.projectWald.theme,
       graphics: bt.graphics,
     })))
     .concat(customThemes.map(ct => {
@@ -1164,14 +1294,15 @@ function renderThemeTemplateStrip() {
       const calendarImageTheme = (ct.calendar && ct.calendar.imageTheme) || 'cozy';
       const startHeaderBanner = (ct.startHeader && ct.startHeader.banner) || 'scifi';
       const brandingTheme = (ct.branding && ct.branding.theme) || BRANDING_THEMES[0].id;
+      const projectWaldTheme = (ct.projectWald && ct.projectWald.theme) || 'cozy';
       return {
         name: ct.name,
         core: Object.assign({}, DEFAULT_BUILDER_CORE, ct.coreColors),
         cardOpacity: ct.cardOpacity ?? 100,
         fontSize: ct.fontSize ?? 100,
-        bg, calendarImageTheme, startHeaderBanner, brandingTheme,
+        bg, calendarImageTheme, startHeaderBanner, brandingTheme, projectWaldTheme,
         brandingUseLogo: resolveUseLogo(ct.branding),
-        graphics: detectGraphicsMode(ct.graphics || null, calendarImageTheme, startHeaderBanner, brandingTheme),
+        graphics: detectGraphicsMode(ct.graphics || null, calendarImageTheme, startHeaderBanner, brandingTheme, projectWaldTheme),
       };
     }));
 
@@ -1208,6 +1339,8 @@ function applyThemeTemplate(t) {
   renderBrandingThemeSelect();
   document.getElementById('theme-builder-branding-theme').value = t.brandingTheme || BRANDING_THEMES[0].id;
   document.getElementById('theme-builder-branding-logo').checked = !!t.brandingUseLogo;
+  renderProjectWaldThemeSelect();
+  document.getElementById('theme-builder-projectwald').value = t.projectWaldTheme || 'cozy';
   renderFontSelect(t.core.font || DEFAULT_FONT_STACK);
 
   // Hintergrund-Quelle + Größe/Overlay der Vorlage übernehmen. Ein eigenes
@@ -1236,9 +1369,9 @@ function applyThemeTemplate(t) {
 
   syncThemeBuilderBgUI();
 
-  // Grafische Elemente (Kalender/Start-Header/Logo&Icon-Theme): Modus +
-  // gemeinsames Theme der Vorlage übernehmen — der Hintergrund oben ist
-  // davon unabhängig und bereits fertig gesetzt. Die drei Einzelwerte
+  // Grafische Elemente (Kalender/Start-Header/Logo&Icon-Theme/Projektwald):
+  // Modus + gemeinsames Theme der Vorlage übernehmen — der Hintergrund oben
+  // ist davon unabhängig und bereits fertig gesetzt. Die vier Einzelwerte
   // wurden gerade bereits gesetzt — im Modus "theme" ruft
   // applyGraphicsThemeToControls() sie hier nur nochmal konsistent auf
   // (harmlos, da sie laut t.graphics ohnehin bereits übereinstimmen), im
@@ -1436,9 +1569,10 @@ function saveThemeBuilder() {
     theme: document.getElementById('theme-builder-branding-theme').value,
     useLogo: document.getElementById('theme-builder-branding-logo').checked,
   };
+  const projectWald = { theme: document.getElementById('theme-builder-projectwald').value };
   // Grafische Elemente: nur Modus + gewähltes gemeinsames Theme werden
-  // gespeichert — die drei tatsächlichen Werte oben (calendar/startHeader/
-  // branding.theme) sind im Modus "theme" durch
+  // gespeichert — die vier tatsächlichen Werte oben (calendar/startHeader/
+  // branding.theme/projectWald.theme) sind im Modus "theme" durch
   // applyGraphicsThemeToControls() bereits live konsistent gehalten
   // worden, hier also keine zusätzliche Zuweisung nötig. bg (Hintergrund)
   // ist bewusst NICHT Teil davon — eigenständig, unten unverändert über
@@ -1456,13 +1590,13 @@ function saveThemeBuilder() {
       const ct = getCustomTheme(editId);
       if (ct) {
         ct.name = name; ct.coreColors = core; ct.vars = vars; ct.family = family;
-        ct.cardOpacity = cardOpacity; ct.fontSize = fontSize; ct.bg = bg; ct.calendar = calendar; ct.startHeader = startHeader; ct.branding = branding; ct.graphics = graphics;
+        ct.cardOpacity = cardOpacity; ct.fontSize = fontSize; ct.bg = bg; ct.calendar = calendar; ct.startHeader = startHeader; ct.branding = branding; ct.projectWald = projectWald; ct.graphics = graphics;
         saveCustomThemes();
         if (theme === ct.id) setTheme(ct.id); // sofort neu anwenden, falls gerade aktiv
       }
     } else {
       const id = 'custom_' + Date.now();
-      customThemes.push({ id, name, family, coreColors: core, vars, cardOpacity, fontSize, bg, calendar, startHeader, branding, graphics });
+      customThemes.push({ id, name, family, coreColors: core, vars, cardOpacity, fontSize, bg, calendar, startHeader, branding, projectWald, graphics });
       saveCustomThemes();
       setTheme(id);
       if (typeof renderThemeSettings === 'function') renderThemeSettings();
