@@ -1219,6 +1219,10 @@
             <div class="panel settings-panel">
               <div class="panel-header"><span class="panel-label">Unterrichtsblöcke</span><button class="icon-btn" id="add-block-btn">+</button></div>
               <div id="blocks-settings-list"></div>
+              <div class="settings-row" style="margin-top:8px;">
+                <div><div class="settings-row-title">Wochenplan</div><div class="settings-row-sub">Für jeden Wochentag eine eigene, wiederkehrende Blockaufteilung festlegen. Die Bearbeitung oben betrifft immer nur den aktuell angezeigten Tag.</div></div>
+                <button class="btn-ghost" id="open-weekly-schedule-btn">Wochenplan bearbeiten</button>
+              </div>
             </div>
  
             <div class="panel settings-panel" id="positivity-settings-panel">
@@ -2787,6 +2791,31 @@
         <button type="button" class="btn-ghost" id="theme-builder-delete" style="margin-right:auto;display:none;">Löschen</button>
         <button type="button" class="btn-ghost" id="theme-builder-cancel">Abbrechen</button>
         <button type="button" class="btn-primary" id="theme-builder-save">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wochenplan-Editor — Modul: Zeitblöcke (js/settings.js). Bearbeitet
+       weeklySchedule (wiederkehrende Vorlage je Wochentag), komplett
+       unabhängig von der normalen Zeitblock-Bearbeitung im Einstellungen-
+       Panel (die bearbeitet ausschließlich dailyOverrides für den aktuell
+       angezeigten Tag, siehe js/main.js: resolveBlocksForDate() und
+       js/today.js: saveBlocks()). Änderungen hier werden erst beim Klick
+       auf "Speichern" übernommen (Entwurfskopie, siehe
+       openWeeklyScheduleModal() in js/settings.js). -->
+  <div id="weekly-schedule-modal-overlay" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>Wochenplan bearbeiten</span>
+        <button class="modal-x" id="weekly-schedule-close">✕</button>
+      </div>
+      <div class="modal-hint">Lege für jeden Wochentag eine eigene, wiederkehrende Zeitblock-Aufteilung fest — sie wiederholt sich automatisch jede Woche. Änderungen am aktuellen Tag in den normalen Einstellungen betreffen immer nur dieses eine Datum, nie diesen Wochenplan.</div>
+      <div id="weekly-schedule-day-tabs" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div class="panel-header"><span class="panel-label" id="weekly-schedule-active-day-label">Montag</span><button class="icon-btn" id="weekly-schedule-add-block-btn">+</button></div>
+      <div id="weekly-schedule-blocks-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="weekly-schedule-cancel">Abbrechen</button>
+        <button type="button" class="btn-primary" id="weekly-schedule-save">Speichern</button>
       </div>
     </div>
   </div>

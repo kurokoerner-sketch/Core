@@ -138,7 +138,79 @@ let eventSeries       = DB.get('eventSeries', []);
 function saveEventSeries(){ DB.set('eventSeries', eventSeries); }
 let quicknote        = DB.get('quicknote', '');
 let berichtsheft     = DB.get('berichtsheft', { betrieb: '', schule: '' });
-let blocks           = DB.get('blocks', DEFAULT_BLOCKS);
+// =========================
+// ZEITBLÖCKE — Wochenplan (wiederkehrende Vorlage) + Tagesanpassungen
+// Zwei unabhängige Speicherebenen (Punkt 1/6 des Auftrags):
+//   weeklySchedule  — wiederkehrende Vorlage, ein Blocks-Array (gleiche
+//                      Form wie das bisherige einzelne `blocks`-Array) pro
+//                      Wochentag. Wiederholt sich automatisch jede Woche,
+//                      rein anhand des tatsächlichen Wochentags von
+//                      state.currentDate — keine manuelle Übertragung
+//                      nötig (Punkt 5).
+//   dailyOverrides  — eigenständige, vollständige Tagesanpassung pro
+//                      konkretem Datum (Schlüssel: dateKey()). Existiert
+//                      ein Eintrag für ein Datum, hat er IMMER Vorrang vor
+//                      der Wochenvorlage für diesen Tag (resolveBlocks-
+//                      ForDate() unten, Punkt 8). Wird ausschließlich von
+//                      der normalen Zeitblock-Bearbeitung in den
+//                      Einstellungen geschrieben (saveBlocks() in
+//                      js/today.js) — NIE von der Wochenplan-Bearbeitung
+//                      (js/settings.js: saveWeeklyScheduleFromEditor()),
+//                      und umgekehrt schreibt Letztere nie nach
+//                      dailyOverrides. Beide Speicherorte sind dadurch
+//                      strukturell unabhängig, nicht nur per Konvention
+//                      (Punkt 4.1).
+// Wochentage in ISO-Reihenfolge (Montag...Sonntag) — dieselbe (getDay()+6)%7-
+// Konvention wie getWeekStart()/getWeekId() weiter unten.
+const WEEKDAY_KEYS = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+function weekdayKeyOf(date) { return WEEKDAY_KEYS[(date.getDay()+6)%7]; }
+
+let weeklySchedule = DB.get('weeklySchedule', null);
+let dailyOverrides  = DB.get('dailyOverrides', {});
+
+// Migration (einmalig, Punkt 7): vor dieser Erweiterung gab es nur das
+// einzelne `blocks`-Array, das jeden Tag identisch galt. Bestehende
+// Nutzerdaten werden deshalb unverändert als Startvorlage für ALLE sieben
+// Wochentage übernommen (gleiche Zeitblock-IDs bleiben dadurch für jeden
+// Wochentag zunächst gültig, siehe task.blocks-Zuordnung in js/today.js) —
+// der Nutzer kann die Tage danach frei auseinander entwickeln.
+// dailyOverrides existierte vorher nicht und bleibt dabei unberührt leer.
+if (!weeklySchedule) {
+  const legacyBlocks = DB.get('blocks', DEFAULT_BLOCKS);
+  weeklySchedule = {};
+  WEEKDAY_KEYS.forEach(day => { weeklySchedule[day] = legacyBlocks.map(b => ({ ...b })); });
+  DB.set('weeklySchedule', weeklySchedule);
+}
+
+function saveWeeklySchedule() { DB.set('weeklySchedule', weeklySchedule); }
+
+// Liefert die tatsächlich geltenden Zeitblöcke für ein konkretes Datum:
+// individuelle Tagesanpassung (falls vorhanden) > Wochenvorlage des
+// jeweiligen Wochentags > DEFAULT_BLOCKS als letzter Fallback (z.B. falls
+// weeklySchedule für diesen Wochentag ausnahmsweise fehlen sollte, Punkt 8).
+// Gibt IMMER eine frische Kopie zurück — niemals dieselbe Array-/Objekt-
+// Referenz wie weeklySchedule/dailyOverrides, damit die Live-Bearbeitung
+// über das weiterhin globale `blocks` (js/today.js/js/settings.js) niemals
+// versehentlich die gespeicherte Vorlage mitverändert (Punkt 4.1 — eine
+// bloße Objekt-Referenz wäre hier nicht ausreichend, erst die Kopie
+// garantiert die Trennung strukturell statt nur per Konvention).
+function resolveBlocksForDate(date) {
+  const key = dateKey(date);
+  const source = dailyOverrides[key] || weeklySchedule[weekdayKeyOf(date)] || DEFAULT_BLOCKS;
+  return source.map(b => ({ ...b }));
+}
+
+// Neu-Auflösung für das aktuell angezeigte Datum — aufgerufen, wenn sich
+// state.currentDate ändert (updateHeader() in js/today.js) oder der
+// Wochenplan gespeichert wurde (saveWeeklyScheduleFromEditor() in
+// js/settings.js), damit `blocks` nie veraltet gegenüber Datum/Vorlage ist.
+function refreshEffectiveBlocksForCurrentDate() {
+  blocks = resolveBlocksForDate(state.currentDate);
+  if (typeof currentView !== 'undefined' && currentView === 'today' && typeof renderBlocks === 'function') renderBlocks();
+  if (typeof currentView !== 'undefined' && currentView === 'settings' && typeof renderBlockSettings === 'function') renderBlockSettings();
+}
+
+let blocks = resolveBlocksForDate(state.currentDate);
 let countdownVisible = DB.get('countdownVisible', {});
 // ── Theme-Engine (Phase 2) ───────────────────────────────────────────────
 // THEME_FAMILY ordnet jedem Theme-Namen seine Farbfamilie zu. Nur noch die

@@ -294,6 +294,11 @@ async function renderWeather() {
 // =========================
 
 function updateHeader() {
+  // state.currentDate kann sich geändert haben (Wochen-Navigation) — die
+  // für diesen Tag geltenden Zeitblöcke (Tagesanpassung > Wochenvorlage,
+  // siehe resolveBlocksForDate() in js/main.js) müssen deshalb bei jedem
+  // Aufruf neu aufgelöst werden, bevor irgendetwas mit `blocks` rendert.
+  blocks = resolveBlocksForDate(state.currentDate);
   state.currentWeekId = getWeekId(state.currentDate);
   document.getElementById('week-label').textContent = `KW ${getISOWeek(state.currentDate)}`;
   // today-title bleibt für Kompatibilität, wird aber nicht mehr angezeigt
@@ -666,7 +671,16 @@ function renderBlocksProgress() {
 // BLOCKS
 // =========================
 
-function saveBlocks() { DB.set('blocks', blocks); }
+// Schreibt den aktuell angezeigten Tag (state.currentDate) als individuelle
+// Tagesanpassung — NIE die Wochenvorlage (siehe weeklySchedule/
+// dailyOverrides in js/main.js). `blocks` wurde beim Anzeigen dieses Datums
+// immer schon als frische Kopie aus resolveBlocksForDate() gesetzt, direkte
+// Mutationen hier (push/splice/Feldänderungen) betreffen deshalb nie das
+// Vorlagen-Array selbst.
+function saveBlocks() {
+  dailyOverrides[dateKey(state.currentDate)] = blocks;
+  DB.set('dailyOverrides', dailyOverrides);
+}
 
 let blocksActiveScrolledOnce = false;
 function renderBlocks() {

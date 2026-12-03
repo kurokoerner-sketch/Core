@@ -138,7 +138,12 @@ function normalizeBlockTime(raw) {
 // (siehe Kommentar an WHEEL_ITEM_H unten für die Herleitung).
 const WHEEL_ITEM_H = 30;
 
-let _bsTimePickerTarget = null; // { input, block, key } — aktuell geöffnetes Ziel, oder null
+// { input, block, key, saveFn, afterChangeFn } — aktuell geöffnetes Ziel,
+// oder null. saveFn/afterChangeFn machen das Panel wiederverwendbar für
+// jeden Zeitblock-Editor (normale Einstellungen UND Wochenplan-Editor,
+// siehe renderBlockEditorRows() unten) — exakt dieselbe Picker-Instanz,
+// nur mit je anderem Ziel-Array/Speicherpfad.
+let _bsTimePickerTarget = null;
 
 function buildBsWheel(id, count, label) {
   const pad = `<div class="bs-wheel-pad" aria-hidden="true"></div>`;
@@ -182,14 +187,14 @@ function ensureBlockTimePickerPanel() {
 
   panel.querySelector('.bs-picker-ok').addEventListener('click', () => {
     if (!_bsTimePickerTarget) return;
-    const { input, block, key } = _bsTimePickerTarget;
+    const { input, block, key, saveFn, afterChangeFn } = _bsTimePickerTarget;
     const hh = readBsWheelIndex(hourWheel);
     const mm = readBsWheelIndex(minuteWheel);
     const value = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
     input.value = value;
     block[key] = value;
-    saveBlocks();
-    if (currentView === 'today') renderBlocks();
+    saveFn();
+    afterChangeFn();
     closeBlockTimePicker();
   });
   panel.querySelector('.bs-picker-cancel').addEventListener('click', () => closeBlockTimePicker());
@@ -239,11 +244,11 @@ function closeBlockTimePicker() {
   _bsTimePickerTarget = null;
 }
 
-function openBlockTimePicker(trigger, input, block, key) {
+function openBlockTimePicker(trigger, input, block, key, saveFn, afterChangeFn) {
   const panel = ensureBlockTimePickerPanel();
   const alreadyOpenForThis = !panel.classList.contains('hidden') && _bsTimePickerTarget && _bsTimePickerTarget.input === input;
   if (alreadyOpenForThis) { closeBlockTimePicker(); return; }
-  _bsTimePickerTarget = { input, block, key };
+  _bsTimePickerTarget = { input, block, key, saveFn, afterChangeFn };
   const rect = trigger.getBoundingClientRect();
   panel.style.left = Math.max(4, rect.left - 70) + 'px'; // grob zentriert unter dem schmalen Trigger
   panel.style.top = (rect.bottom + 4) + 'px';
@@ -294,13 +299,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBlockTi
 // der DOM-Reihenfolge nach dem Loslassen ins bestehende blocks-Array
 // übernommen — keine separate blockOrder-Struktur nötig, da blocks bereits
 // als geordnete Liste gespeichert wird.
-function initBlockDragHandle(handle, row, block) {
+// blocksArray/saveFn/listEl/afterChangeFn: parametrisiert statt fest an das
+// globale `blocks`/saveBlocks()/#blocks-settings-list gebunden — dieselbe
+// Funktion bedient sowohl die normale Zeitblock-Bearbeitung (aktueller Tag)
+// als auch den Wochenplan-Editor (je ein Wochentags-Array), ohne eine
+// zweite Drag&Drop-Implementierung (Punkt 9/"keine parallele zweite
+// Zeitblock-Logik" des Auftrags).
+function initBlockDragHandle(handle, row, block, blocksArray, saveFn, listEl, afterChangeFn) {
   const DRAG_THRESHOLD = 4;
 
   handle.addEventListener('pointerdown', e => {
     if (e.button > 0) return; // nur primäre Taste/Touch/Pen
     e.preventDefault();
-    const list = document.getElementById('blocks-settings-list');
+    const list = listEl;
     const startY = e.clientY;
     let dragging = false;
 
@@ -334,12 +345,11 @@ function initBlockDragHandle(handle, row, block) {
       // Neue Reihenfolge aus der tatsächlichen DOM-Reihenfolge lesen (per
       // stabiler block-id, nicht per Index) und ins Datenmodell übernehmen.
       const newOrder = Array.from(list.children)
-        .map(r => blocks.find(b => String(b.id) === r.dataset.blockId))
+        .map(r => blocksArray.find(b => String(b.id) === r.dataset.blockId))
         .filter(Boolean);
-      blocks.splice(0, blocks.length, ...newOrder);
-      saveBlocks();
-      renderBlockSettings();
-      if (currentView === 'today') renderBlocks();
+      blocksArray.splice(0, blocksArray.length, ...newOrder);
+      saveFn();
+      afterChangeFn();
     }
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
@@ -352,23 +362,31 @@ function initBlockDragHandle(handle, row, block) {
   handle.addEventListener('keydown', e => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
-    const idx = blocks.indexOf(block);
+    const idx = blocksArray.indexOf(block);
     const swapWith = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
-    if (idx === -1 || swapWith < 0 || swapWith >= blocks.length) return;
-    [blocks[idx], blocks[swapWith]] = [blocks[swapWith], blocks[idx]];
-    saveBlocks();
-    renderBlockSettings();
-    if (currentView === 'today') renderBlocks();
+    if (idx === -1 || swapWith < 0 || swapWith >= blocksArray.length) return;
+    [blocksArray[idx], blocksArray[swapWith]] = [blocksArray[swapWith], blocksArray[idx]];
+    saveFn();
+    afterChangeFn();
     requestAnimationFrame(() => {
-      const newHandle = document.querySelector(`.block-settings-row[data-block-id="${block.id}"] .bs-drag-handle`);
+      const newHandle = listEl.querySelector(`.block-settings-row[data-block-id="${block.id}"] .bs-drag-handle`);
       if (newHandle) newHandle.focus();
     });
   });
 }
 
-function renderBlockSettings(){
-  const list = document.getElementById('blocks-settings-list'); list.innerHTML = '';
-  blocks.forEach(block => {
+// =========================
+// GENERISCHER ZEITBLOCK-EDITOR
+// Rendert/bearbeitet EIN Blocks-Array (hinzufügen/entfernen/umsortieren/
+// Start-/Endzeit/Verfügbarkeit) in eine beliebige Listen-DOM-Node — von
+// renderBlockSettings() (aktueller Tag: `blocks`/saveBlocks()) UND vom
+// Wochenplan-Editor (je ein Aufruf pro Wochentag, weiter unten) gemeinsam
+// genutzt. Keine künstliche Beschränkung der Blockanzahl (Punkt 3.1), keine
+// zweite Bearbeitungslogik (Punkt 9).
+// =========================
+function renderBlockEditorRows(listEl, blocksArray, saveFn, afterChangeFn) {
+  listEl.innerHTML = '';
+  blocksArray.forEach(block => {
     const row = document.createElement('div'); row.className = 'block-settings-row';
     row.dataset.blockId = String(block.id);
     row.innerHTML = `
@@ -388,7 +406,7 @@ function renderBlockSettings(){
         <span class="toggle-slider"></span>
       </label>
       <button class="bs-del icon-btn">✕</button>`;
-    row.querySelector('.bs-label').addEventListener('input', e => { block.label = e.target.value; saveBlocks(); if(currentView==='today') renderBlocks(); });
+    row.querySelector('.bs-label').addEventListener('input', e => { block.label = e.target.value; saveFn(); afterChangeFn(); });
 
     const timeWraps = row.querySelectorAll('.bs-time-wrap');
     const timeKeys = ['start', 'end'];
@@ -400,9 +418,9 @@ function renderBlockSettings(){
       input.addEventListener('change', () => {
         const normalized = normalizeBlockTime(input.value);
         input.value = normalized || block[key]; // ungültig/zu kurz → vorherigen gespeicherten Wert wiederherstellen
-        if (normalized) { block[key] = normalized; saveBlocks(); if(currentView==='today') renderBlocks(); }
+        if (normalized) { block[key] = normalized; saveFn(); afterChangeFn(); }
       });
-      trigger.addEventListener('click', e => { e.stopPropagation(); openBlockTimePicker(trigger, input, block, key); });
+      trigger.addEventListener('click', e => { e.stopPropagation(); openBlockTimePicker(trigger, input, block, key, saveFn, afterChangeFn); });
     });
 
     // Toggle AN = Unterricht findet statt, AUS = frei — bewusst umgekehrt
@@ -410,17 +428,121 @@ function renderBlockSettings(){
     // anderen Stellen (js/today.js) unverändert weiterverwendet wird.
     // Invertierung ausschließlich hier an der UI-Grenze, keine doppelte
     // Verneinung: checked bedeutet einfach "nicht frei".
-    row.querySelector('.bs-free-toggle input').addEventListener('change', e => { block.free = !e.target.checked; saveBlocks(); if(currentView==='today') renderBlocks(); });
-    row.querySelector('.bs-del').addEventListener('click', () => { blocks.splice(blocks.indexOf(block), 1); saveBlocks(); renderBlockSettings(); if(currentView==='today') renderBlocks(); });
+    row.querySelector('.bs-free-toggle input').addEventListener('change', e => { block.free = !e.target.checked; saveFn(); afterChangeFn(); });
+    row.querySelector('.bs-del').addEventListener('click', () => {
+      blocksArray.splice(blocksArray.indexOf(block), 1);
+      saveFn();
+      renderBlockEditorRows(listEl, blocksArray, saveFn, afterChangeFn);
+      afterChangeFn();
+    });
 
-    initBlockDragHandle(row.querySelector('.bs-drag-handle'), row, block);
+    initBlockDragHandle(row.querySelector('.bs-drag-handle'), row, block, blocksArray, saveFn, listEl, afterChangeFn);
 
-    list.appendChild(row);
+    listEl.appendChild(row);
   });
 }
+
+function addBlockRow(blocksArray) {
+  blocksArray.push({ id: Date.now(), label: `Block ${blocksArray.length+1}`, start: '08:00', end: '09:30', free: false });
+}
+
+// ── Normale Zeitblock-Bearbeitung (aktueller Tag, Punkt 4 des Auftrags) ──
+function renderBlockSettings(){
+  renderBlockEditorRows(
+    document.getElementById('blocks-settings-list'),
+    blocks,
+    saveBlocks,
+    () => { if (currentView === 'today') renderBlocks(); }
+  );
+}
 document.getElementById('add-block-btn').addEventListener('click', () => {
-  blocks.push({ id: Date.now(), label: `Block ${blocks.length+1}`, start: '08:00', end: '09:30', free: false });
+  addBlockRow(blocks);
   saveBlocks(); renderBlockSettings(); if(currentView==='today') renderBlocks();
+});
+
+// =========================
+// WOCHENPLAN-EDITOR (Punkt 2/3 des Auftrags)
+// Bearbeitet weeklySchedule — komplett unabhängig von der normalen
+// Zeitblock-Bearbeitung oben. Arbeitet auf einer Entwurfskopie
+// (weeklyEditorDraft), die erst beim Klick auf "Speichern" in die echte
+// weeklySchedule übernommen wird (Punkt 3.3: ungespeicherte Änderungen
+// dürfen beim Schließen nicht übernommen werden) — dieselbe Idee wie beim
+// bestehenden Theme-Editor (js/theme-engine.js: openThemeBuilder()/
+// closeThemeBuilder() arbeiten ebenfalls auf einem Entwurf, der nur bei
+// explizitem Speichern übernommen wird).
+// =========================
+const WEEKDAY_LABELS = {
+  monday: 'Montag', tuesday: 'Dienstag', wednesday: 'Mittwoch', thursday: 'Donnerstag',
+  friday: 'Freitag', saturday: 'Samstag', sunday: 'Sonntag',
+};
+const WEEKDAY_SHORT = {
+  monday: 'Mo', tuesday: 'Di', wednesday: 'Mi', thursday: 'Do',
+  friday: 'Fr', saturday: 'Sa', sunday: 'So',
+};
+
+let weeklyEditorDraft = null; // { monday: [...blocks], ... } oder null, solange das Modal geschlossen ist
+let weeklyEditorActiveDay = 'monday';
+
+function openWeeklyScheduleModal() {
+  weeklyEditorDraft = {};
+  WEEKDAY_KEYS.forEach(day => { weeklyEditorDraft[day] = (weeklySchedule[day] || []).map(b => ({ ...b })); });
+  weeklyEditorActiveDay = weekdayKeyOf(state.currentDate);
+  renderWeeklyScheduleDayTabs();
+  renderWeeklyScheduleActiveDay();
+  document.getElementById('weekly-schedule-modal-overlay').classList.remove('hidden');
+}
+
+function closeWeeklyScheduleModal() {
+  document.getElementById('weekly-schedule-modal-overlay').classList.add('hidden');
+  weeklyEditorDraft = null; // Entwurf verwerfen — nichts davon wurde gespeichert (Punkt 3.3)
+}
+
+function saveWeeklyScheduleFromEditor() {
+  weeklySchedule = weeklyEditorDraft;
+  saveWeeklySchedule();
+  closeWeeklyScheduleModal();
+  // Zeigt der aktuelle Tag gerade keine eigene Tagesanpassung, muss sich
+  // eine geänderte Vorlage sofort sichtbar auswirken (Punkt 5/Test 2).
+  refreshEffectiveBlocksForCurrentDate();
+}
+
+function renderWeeklyScheduleDayTabs() {
+  const wrap = document.getElementById('weekly-schedule-day-tabs');
+  wrap.innerHTML = WEEKDAY_KEYS.map(day =>
+    `<button type="button" class="toggle-select-btn weekly-schedule-day-tab${day === weeklyEditorActiveDay ? ' active' : ''}" data-day="${day}" title="${WEEKDAY_LABELS[day]}" style="flex:1 1 auto;min-width:44px;">${WEEKDAY_SHORT[day]}</button>`
+  ).join('');
+  wrap.querySelectorAll('.weekly-schedule-day-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      weeklyEditorActiveDay = btn.dataset.day;
+      renderWeeklyScheduleDayTabs();
+      renderWeeklyScheduleActiveDay();
+    });
+  });
+}
+
+// Wechsel zwischen Wochentagen rendert ausschließlich die bereits im
+// Entwurf gehaltenen Daten des jeweiligen Tages neu — keine Übernahme/
+// Überschreibung zwischen den Tagen (Punkt 3.2).
+function renderWeeklyScheduleActiveDay() {
+  document.getElementById('weekly-schedule-active-day-label').textContent = WEEKDAY_LABELS[weeklyEditorActiveDay];
+  renderBlockEditorRows(
+    document.getElementById('weekly-schedule-blocks-list'),
+    weeklyEditorDraft[weeklyEditorActiveDay],
+    () => {}, // kein Sofort-Speichern — Entwurf lebt nur in weeklyEditorDraft, siehe saveWeeklyScheduleFromEditor()
+    () => {}
+  );
+}
+
+document.getElementById('open-weekly-schedule-btn')?.addEventListener('click', openWeeklyScheduleModal);
+document.getElementById('weekly-schedule-close')?.addEventListener('click', closeWeeklyScheduleModal);
+document.getElementById('weekly-schedule-cancel')?.addEventListener('click', closeWeeklyScheduleModal);
+document.getElementById('weekly-schedule-modal-overlay')?.addEventListener('click', e => {
+  if (e.target === document.getElementById('weekly-schedule-modal-overlay')) closeWeeklyScheduleModal();
+});
+document.getElementById('weekly-schedule-save')?.addEventListener('click', saveWeeklyScheduleFromEditor);
+document.getElementById('weekly-schedule-add-block-btn')?.addEventListener('click', () => {
+  addBlockRow(weeklyEditorDraft[weeklyEditorActiveDay]);
+  renderWeeklyScheduleActiveDay();
 });
 
 // =========================
